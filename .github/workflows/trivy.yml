@@ -1,0 +1,47 @@
+name: Trivy Image Scan
+
+on:
+    push:
+        branches: [ main ]
+        paths:
+            - 'test-app/**'
+            - '.github/workflows/trivy.yml'
+    pull_request:
+        branches: [ main ]
+        paths:
+            - 'test-app/**'
+    schedule:
+        - cron: '0 8 * * *'
+
+permissions:
+    contents: read
+    security-events: write
+    actions: read
+
+jobs:
+    trivy-scan:
+        runs-on: ubuntu-latest
+        env:
+            IMAGE_NAME: todo-app:${{ github.sha }}
+        steps:
+            - name: Checkout Repository
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+   
+            - name: Build Container Image
+              run: docker build -t "$IMAGE_NAME" -f test-app/Dockerfile test-app/
+
+            - name: Run Trivy Scan on Image
+              uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+              with:
+                image-ref: ${{ env.IMAGE_NAME }}
+                format: 'sarif'
+                output: 'trivy-results.sarif'
+                severity: 'CRITICAL,HIGH,MEDIUM'
+                exit-code: '0'
+               
+            - name: Upload Trivy Results to GHAS for triage
+              uses: github/codeql-action/upload-sarif@8f01efb33472ef28891515f41f2e206c954afa4e
+              if: always()
+              with:
+                sarif_file: 'trivy-results.sarif'
+                category: 'trivy-container-image'
