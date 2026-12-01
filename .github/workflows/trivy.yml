@@ -46,6 +46,7 @@ jobs:
                   DD_PRODUCT_TYPE: Revature DevSecOps Training
                   DD_TEST_TITLE: Trivy Image Scan
               run: |
+                echo "product=[${DD_PRODUCT}] engagement=[${DD_ENGAGEMENT}] title=[${DD_TEST_NAME}]"
                 HTTP_STATUS=$(curl -sS -o dojo-response.json -w "%{http_code}" \
                 -X POST "${DD_URL}/api/v2/reimport-scan/" \
                 -H "Authorization: Token ${DD_TOKEN}" \
@@ -63,11 +64,11 @@ jobs:
                 -F "commit_hash=${GITHUB_SHA}" \
                 -F "branch_tag=${GITHUB_REF_NAME}")
 
-                  cat dojo-response.json
-                  if [ "$HTTP_STATUS" -ge 300 ]; then
-                    echo "DefectDojo reimport failed with HTTP $HTTP_STATUS"
-                    exit 1
-                  fi
+                cat dojo-response.json
+                if [ "$HTTP_STATUS" -ge 300 ]; then
+                 echo "DefectDojo reimport failed with HTTP $HTTP_STATUS"
+                 exit 1
+                fi
 
             - name: Fail Security Gate on Critical CVE
               uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
