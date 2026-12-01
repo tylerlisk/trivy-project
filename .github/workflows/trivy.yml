@@ -1,11 +1,10 @@
-name: Trivy Image Scan
+name: Trivy Image Lifecycle via DefectDojo
 
 on:
     push:
         branches: [ main ]
         paths:
             - 'test-app/**'
-            - '.github/workflows/trivy.yml'
     pull_request:
         branches: [ main ]
         paths:
@@ -15,8 +14,6 @@ on:
 
 permissions:
     contents: read
-    security-events: write
-    actions: read
 
 jobs:
     trivy-scan:
@@ -30,18 +27,52 @@ jobs:
             - name: Build Container Image
               run: docker build -t "$IMAGE_NAME" -f test-app/Dockerfile test-app/
 
-            - name: Run Trivy Scan on Image
+            - name: Run Trivy Scan on Image with JSON Output
               uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
               with:
                 image-ref: ${{ env.IMAGE_NAME }}
-                format: 'sarif'
-                output: 'trivy-results.sarif'
-                severity: 'CRITICAL,HIGH,MEDIUM'
+                format: 'json'
+                output: 'trivy-results.json'
+                severity: 'CRITICAL,HIGH'
                 exit-code: '0'
                
-            - name: Upload Trivy Results to GHAS for triage
-              uses: github/codeql-action/upload-sarif@8f01efb33472ef28891515f41f2e206c954afa4e
-              if: always()
+            - name: Send Trivy Scan to DefectDojo
+              if: github.ref == 'refs/heads/main'
+              env:
+                  DD_URL: ${{ secrets.DEFECTDOJO_URL }}
+                  DD_TOKEN: ${{ secrets.DEFECTDOJO_TOKEN }}
+                  DD_ASSET: Flask To-Do List Web Application
+                  DD_ENGAGEMENT: Container Lifecycle Project
+                  DD_TEST_NAME: Trivy Image Scan
+              run: |
+                HTTP_STATUS=$(curl -sS -o dojo-response.json -w "%{http_code}" \
+                -X POST "${DD_URL}/api/v2/reimport-scan/" \
+                -H "Authorization: Token ${DD_TOKEN}" \
+                -F "scan_type=Trivy Scan" \
+                -F "file=@trivy-results.json" \
+                -F "product_name=${DD_PRODUCT}" \
+                -F "engagement_name=${DD_ENGAGEMENT}" \
+                -F "test_title=${DD_TEST_TITLE}" \
+                -F "auto_create_context=true" \
+                -F "close_old_findings=true" \
+                -F "do_not_reactivate=true" \
+                -F "minimum_severity=High" \
+                -F "version=${GITHUB_SHA}" \
+                -F "commit_hash=${GITHUB_SHA}" \
+                -F "branch_tag=${GITHUB_REF_NAME}")
+
+                  cat dojo-response.json
+                  if [ "$HTTP_STATUS" -ge 300 ]; then
+                    echo "DefectDojo reimport failed with HTTP $HTTP_STATUS"
+                    exit 1
+                  fi
+
+            - name: Fail Security Gate on Critical CVE
+              uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
               with:
-                sarif_file: 'trivy-results.sarif'
-                category: 'trivy-container-image'
+                  image_ref: ${{ env.IMAGE_NAME }}
+                  format: 'table'
+                  severity: 'CRITICAL'
+                  ignore_unfixed: true
+                  exit-code: '1'
+                  
