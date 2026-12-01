@@ -43,7 +43,8 @@ jobs:
                   DD_TOKEN: ${{ secrets.DEFECTDOJO_TOKEN }}
                   DD_PRODUCT: Flask To-Do List Web Application
                   DD_ENGAGEMENT: Container Lifecycle Project
-                  DD_TEST_NAME: Trivy Image Scan
+                  DD_PRODUCT_TYPE: Revature DevSecOps Training
+                  DD_TEST_TITLE: Trivy Image Scan
               run: |
                 HTTP_STATUS=$(curl -sS -o dojo-response.json -w "%{http_code}" \
                 -X POST "${DD_URL}/api/v2/reimport-scan/" \
@@ -51,6 +52,7 @@ jobs:
                 -F "scan_type=Trivy Scan" \
                 -F "file=@trivy-results.json" \
                 -F "product_name=${DD_PRODUCT}" \
+                -F "product_type_name=${DD_PRODUCT_TYPE}" \
                 -F "engagement_name=${DD_ENGAGEMENT}" \
                 -F "test_title=${DD_TEST_TITLE}" \
                 -F "auto_create_context=true" \
