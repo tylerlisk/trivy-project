@@ -73,9 +73,9 @@ jobs:
             - name: Fail Security Gate on Critical CVE
               uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
               with:
-                  image_ref: ${{ env.IMAGE_NAME }}
+                  image-ref: ${{ env.IMAGE_NAME }}
                   format: 'table'
                   severity: 'CRITICAL'
-                  ignore_unfixed: true
+                  ignore-unfixed: true
                   exit-code: '1'
                   
