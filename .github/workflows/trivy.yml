@@ -41,7 +41,7 @@ jobs:
               env:
                   DD_URL: ${{ secrets.DEFECTDOJO_URL }}
                   DD_TOKEN: ${{ secrets.DEFECTDOJO_TOKEN }}
-                  DD_ASSET: Flask To-Do List Web Application
+                  DD_PRODUCT: Flask To-Do List Web Application
                   DD_ENGAGEMENT: Container Lifecycle Project
                   DD_TEST_NAME: Trivy Image Scan
               run: |
