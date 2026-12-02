@@ -15,6 +15,7 @@ on:
 
 permissions:
     contents: read
+    issues: write
 
 jobs:
     trivy-scan:
@@ -69,6 +70,31 @@ jobs:
                  echo "DefectDojo reimport failed with HTTP $HTTP_STATUS"
                  exit 1
                 fi
+
+            - name: Create Github Issues for Critical Vulnerabilities
+              env:
+                GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: |
+                gh label create "trivy:critical" --description Critical trivy finding --color "d73a4a" --force
+
+                jq -c '.Results[].Vulnerabilities[] | select(.Severity == "CRITICAL")' trivy-results.json | while read -r vuln; do
+                    CVE=$(echo "$vuln" | jq -r '.VulnerabilityID')
+                    PKG=$(echo "$vuln" | jq -r '.PkgName')
+                    INSTALLED=$(echo "$vuln" | jq -r '.InstalledVersion')
+                    FIXED=$(echo "$vuln" | jq -r '.FixedVersion )
+                    DESC=$(echo "$vuln" | jq -r '.Description' )
+
+                    TITLE="$CVE in $PKG"
+
+                    gh issue create \
+                        --title "$TITLE" \
+                        --label "trivy:critical" \
+                        --body "* **Installed Version:** \`$INSTALLED\`
+                                * **Fixed Version:** \`$FIXED\`
+                                ### Description
+                                $DESC"
+
+
 
             - name: Fail Security Gate on Critical CVE
               uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
