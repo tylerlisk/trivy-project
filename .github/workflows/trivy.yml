@@ -81,7 +81,7 @@ jobs:
                     CVE=$(echo "$vuln" | jq -r '.VulnerabilityID')
                     PKG=$(echo "$vuln" | jq -r '.PkgName')
                     INSTALLED=$(echo "$vuln" | jq -r '.InstalledVersion')
-                    FIXED=$(echo "$vuln" | jq -r '.FixedVersion )
+                    FIXED=$(echo "$vuln" | jq -r '.FixedVersion' )
                     DESC=$(echo "$vuln" | jq -r '.Description' )
 
                     TITLE="$CVE in $PKG"
