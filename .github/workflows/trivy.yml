@@ -77,7 +77,7 @@ jobs:
               run: |
                 gh label create "trivy:critical" --color "d73a4a" --force
 
-                jq -c '.Results[].Vulnerabilities[] | select(.Severity == "CRITICAL")' trivy-results.json | while read -r vuln; do
+                jq -c '.Results[]?.Vulnerabilities[]? | select(.Severity == "CRITICAL")' trivy-results.json | while read -r vuln; do
                     CVE=$(echo "$vuln" | jq -r '.VulnerabilityID')
                     PKG=$(echo "$vuln" | jq -r '.PkgName')
                     INSTALLED=$(echo "$vuln" | jq -r '.InstalledVersion')
@@ -85,14 +85,12 @@ jobs:
                     DESC=$(echo "$vuln" | jq -r '.Description' )
 
                     TITLE="$CVE in $PKG"
-
+                    BODY=$(printf "* **Installed Version:** \`%s\`\n* **Fixed Version:** \`%s\`\n\n### Description\n%s" "$INSTALLED" "$FIXED" "$DESC")
                     gh issue create \
                         --title "$TITLE" \
                         --label "trivy:critical" \
-                        --body "* **Installed Version:** \`$INSTALLED\`
-                                * **Fixed Version:** \`$FIXED\`
-                                ### Description
-                                $DESC"
+                        --body "$BODY"
+                    done
 
 
 
