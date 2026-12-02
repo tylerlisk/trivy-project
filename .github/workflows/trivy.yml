@@ -75,7 +75,7 @@ jobs:
               env:
                 GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
-                gh label create "trivy:critical" --description Critical trivy finding --color "d73a4a" --force
+                gh label create "trivy:critical" --color "d73a4a" --force
 
                 jq -c '.Results[].Vulnerabilities[] | select(.Severity == "CRITICAL")' trivy-results.json | while read -r vuln; do
                     CVE=$(echo "$vuln" | jq -r '.VulnerabilityID')
