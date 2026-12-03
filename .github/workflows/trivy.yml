@@ -58,7 +58,6 @@ jobs:
                 -F "test_title=${DD_TEST_TITLE}" \
                 -F "auto_create_context=true" \
                 -F "close_old_findings=true" \
-                -F "do_not_reactivate=true" \
                 -F "minimum_severity=High" \
                 -F "version=${GITHUB_SHA}" \
                 -F "commit_hash=${GITHUB_SHA}" \
