@@ -98,6 +98,5 @@ jobs:
                   image-ref: ${{ env.IMAGE_NAME }}
                   format: 'table'
                   severity: 'CRITICAL'
-                  ignore-unfixed: true
                   exit-code: '1'
                   
